@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Operation Julklapp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0F1B2D; color: #F4EFE6; font-family: Rubik, system-ui, sans-serif; }
+  .app { max-width: 440px; min-height: 100svh; margin: 0 auto; padding: 28px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .tag { font-family: Bungee, sans-serif; font-size: 13px; letter-spacing: .08em; color: #F2C14E; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 22px; height: 6px; border-radius: 3px; background: #2C4060; }
+  .dot.done { background: #7FD8A0; } .dot.now { background: #F2C14E; }
+  .screen { display: flex; flex-direction: column; gap: 18px; flex-grow: 1; }
+  .grow { flex-grow: 1; }
+  h1, h2 { margin: 0; font-family: Bungee, sans-serif; font-weight: 400; line-height: 1.08; }
+  h1 { font-size: 40px; } h2 { font-size: 30px; color: #F2C14E; } h2.big { font-size: 44px; }
+  p { margin: 0; line-height: 1.5; }
+  .lead { font-size: 18px; } .muted { color: #B4C0D0; font-size: 16px; } .small { font-size: 14px; font-weight: 500; color: #B4C0D0; }
+  .card { background: #182A44; border-radius: 14px; padding: 20px; font-size: 19px; line-height: 1.5; white-space: pre-line; }
+  .ok { background: #17402F; color: #B9F2CF; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 500; }
+  .hint { border: 1px dashed #F2C14E; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
+  .err { color: #FF9C8C; font-size: 15px; font-weight: 500; }
+  form { display: flex; flex-direction: column; gap: 10px; }
+  input { height: 54px; border: 2px solid #3A5175; border-radius: 12px; background: #0B1422; color: #F4EFE6; font-family: Rubik, sans-serif; font-size: 20px; letter-spacing: .06em; padding: 0 16px; }
+  input:focus { outline: 3px solid #F2C14E; outline-offset: 2px; }
+  .btn { height: 56px; border: 0; border-radius: 12px; background: #F2C14E; color: #1A1206; font-family: Bungee, sans-serif; font-size: 18px; cursor: pointer; }
+  .link { height: 44px; border: 0; background: transparent; color: #B4C0D0; font-family: Rubik, sans-serif; font-size: 15px; text-decoration: underline; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <div class="tag">TOPPHEMLIGT</div>
+    <div class="dots" id="dots" aria-label="Framsteg"></div>
+  </div>
+
+  <section class="screen" id="intro">
+    <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#F2C14E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"/></svg>
+    <h1>Operation Julklapp</h1>
+    <p class="lead">Agenter Julian, Rick, Gabriel och Andro. Er julklapp är inlåst bakom fem lås.</p>
+    <p class="muted">Varje gåta pekar på ett gömställe i huset. Där ligger en lapp med en kod. Skriv in koden här för att öppna nästa lås. Varje uppdrag har en ledare, men ni får hjälpas åt.</p>
+    <div class="grow"></div>
+    <button class="btn" id="start">Starta uppdraget</button>
+  </section>
+
+  <section class="screen" id="puzzle" hidden>
+    <div class="ok" id="opened" hidden></div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="small" id="meta"></div>
+      <h2 id="title"></h2>
+    </div>
+    <div class="card" id="riddle"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="grow"></div>
+    <form id="form" autocomplete="off">
+      <label for="code" class="small" id="label"></label>
+      <input id="code" autocapitalize="characters" spellcheck="false" placeholder="Skriv koden här">
+      <div class="err" id="err" role="alert" hidden>Fel kod. Låset sitter kvar. Försök igen.</div>
+      <button class="btn" type="submit">Lås upp</button>
+      <button class="link" type="button" id="hintBtn">Vi har fastnat, ge oss ett tips</button>
+    </form>
+  </section>
+
+  <section class="screen" id="reveal" hidden>
+    <div class="ok">Alla fem lås är öppna. Bra jobbat, agenter!</div>
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#F2C14E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 16.8 6.1 20l1.3-6.5L2.5 8.9l6.6-.8z"/></svg>
+    <div class="small" style="font-size:16px">Er julklapp är...</div>
+    <h2 class="big">Ett escape room!</h2>
+    <p class="lead">Ni fyra får välja vilket escape room ni vill göra tillsammans. Ni har redan bevisat att ni klarar det.</p>
+    <div class="grow"></div>
+    <p class="muted">God jul önskar Ilze, Eric, Joakim</p>
+    <button class="link" id="restart">Spela igen från början</button>
+  </section>
+</main>
+
+<script>
+// Answers are stored as SHA-256 hashes of the normalized code, so they are not readable in the source.
+const MISSIONS = [
+  { leader: 'Julian', title: 'Det kalla valvet', label: 'Kodord från lappen',
+    riddle: 'Jag brummar dygnet runt men sover aldrig.\nInuti mig är det alltid vinter, även i juli.\nLeta högst upp på min insida.',
+    hint: 'Det står i köket och håller maten kall.',
+    hash: '80a592cc24c26577adfb6a5edf1dbfc0597b9a3004c6a1b90e3ed44f6436c64c' },
+  { leader: 'Rick', title: 'Fönstret utan utsikt', label: 'Kodord från lappen',
+    riddle: 'Jag har ett runt fönster men ingen utsikt.\nJag äter smutsiga strumpor och spottar ut dem rena.\nKika in genom min lucka.',
+    hint: 'Gå till tvättstugan.',
+    hash: '8bd972e8698ccbe35e5b6e6ba37b0e42f37207a1c40cb2a0fe710f7496cb9798' },
+  { leader: 'Gabriel', title: 'Tungan som inte pratar', label: 'Kodord från lappen',
+    riddle: 'Jag har en tunga men kan inte prata.\nJag har snören men spelar ingen musik.\nJag väntar där alla kommer in.',
+    hint: 'Hallen. Titta ner i skorna.',
+    hash: 'e4a9747a2393374c99d700486828c32c02e19ed1f050e0d6084a66f429f00d7b' },
+  { leader: 'Andro', title: 'Armar utan händer', label: 'Kodord från lappen',
+    riddle: 'Jag har armar men inga händer,\nrygg men ingen nacke.\nLyft på det mjuka som vilar på mig.',
+    hint: 'Soffan. Titta under kuddarna.',
+    hash: '973b638e02bb2758d9853e88a6d229129e40f55699915848879567e81dfaaf7e' },
+  { leader: 'Alla fyra', title: 'Det sista låset', label: 'Slutkoden (ett tal)',
+    riddle: 'Ingen lapp den här gången. Svaret finns hos er själva.\nRäkna alla bokstäver i era fyra förnamn och lägg ihop dem.',
+    hint: 'Julian har 6 bokstäver. Räkna de andra tre.',
+    hash: '785f3ec7eb32f30b90cd0fcf3657d388b5ff4297f2f9716ff66e9b69c05ddd09' }
+];
+const STORE = 'operation-julklapp-step';
+const $ = (id) => document.getElementById(id);
+const norm = (s) => String(s || '').toUpperCase().replace(/[ÅÄ]/g, 'A').replace(/Ö/g, 'O').replace(/[^A-Z0-9]/g, '');
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// step: 0 = intro, 1..5 = locks, 6 = reveal. Saved so a reload keeps progress.
+let step = Number(localStorage.getItem(STORE)) || 0;
+
+function render(justOpened) {
+  $('dots').innerHTML = MISSIONS.map((_, i) =>
+    `<div class="dot ${step > i + 1 ? 'done' : step === i + 1 ? 'now' : ''}"></div>`).join('');
+  $('intro').hidden = step !== 0;
+  $('puzzle').hidden = !(step >= 1 && step <= 5);
+  $('reveal').hidden = step !== 6;
+  if (step >= 1 && step <= 5) {
+    const m = MISSIONS[step - 1];
+    $('opened').hidden = !justOpened;
+    $('opened').textContent = `Rätt kod! Lås ${step - 1} är öppet.`;
+    $('meta').textContent = `Lås ${step} av 5 · Ledare: ${m.leader}`;
+    $('title').textContent = m.title;
+    $('riddle').textContent = m.riddle;
+    $('label').textContent = m.label;
+    $('hint').textContent = 'Tips: ' + m.hint;
+    $('hint').hidden = true;
+    $('hintBtn').textContent = 'Vi har fastnat, ge oss ett tips';
+    $('err').hidden = true;
+    $('code').value = '';
+  }
+  window.scrollTo(0, 0);
+}
+function go(next, justOpened) {
+  step = next;
+  localStorage.setItem(STORE, String(step));
+  render(justOpened);
+}
+
+$('start').addEventListener('click', () => go(1));
+$('restart').addEventListener('click', () => go(0));
+$('code').addEventListener('input', () => { $('err').hidden = true; });
+$('hintBtn').addEventListener('click', () => {
+  const show = $('hint').hidden;
+  $('hint').hidden = !show;
+  $('hintBtn').textContent = show ? 'Dölj tipset' : 'Vi har fastnat, ge oss ett tips';
+});
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ok = (await sha256(norm($('code').value))) === MISSIONS[step - 1].hash;
+  if (ok) go(step + 1, step + 1 <= 5);
+  else { $('err').hidden = false; $('opened').hidden = true; }
+});
+render(false);
+</script>
+</body>
+</html>
